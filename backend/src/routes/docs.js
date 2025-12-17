@@ -19,7 +19,7 @@ const swaggerOptions = {
       margin-left: 8px;
     }
   `,
-  customSiteTitle: 'Digital Hourglass API Documentation',
+  customSiteTitle: 'Stay-Time API Documentation',
   customfavIcon: '/favicon.ico'
 };
 

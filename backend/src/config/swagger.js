@@ -3,15 +3,15 @@ import swaggerJSDoc from 'swagger-jsdoc';
 const swaggerDefinition = {
   openapi: '3.0.0',
   info: {
-    title: 'Digital Hourglass API',
+    title: 'Stay-Time API',
     version: '1.0.0',
     description: `
-# Digital Hourglass API
+# Stay-Time API
 
 Stay present. Measure focus.
 
 ## Overview
-A minimalist, experience-focused digital hourglass where users *feel* time instead of measuring it.  
+A minimalist, experience-focused Stay-Time where users *feel* time instead of measuring it.  
 Success = stay present until the sand runs out.  
 Failure = instant reset on any distraction.
 
