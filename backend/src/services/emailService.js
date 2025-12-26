@@ -155,7 +155,7 @@ export class EmailService {
         html: htmlContent,
         text: textContent || this.htmlToText(htmlContent),
         fromName: 'Stay-Time',
-        fromEmail: process.env.ADMIN_EMAIL || 'noreply@digitalhourglass.com',
+        fromEmail: process.env.ADMIN_EMAIL || 'noreply@staytime.com',
         smtpHost: process.env.SMTP_HOST,
         smtpPort: parseInt(process.env.SMTP_PORT),
         smtpUser: process.env.ADMIN_EMAIL,

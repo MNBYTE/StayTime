@@ -39,7 +39,7 @@ Failure = instant reset on any distraction.
     `,
     contact: {
       name: 'API Support',
-      email: 'support@digitalhourglass.com'
+      email: 'support@staytime.com'
     },
     license: {
       name: 'MIT',
