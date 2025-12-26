@@ -7,9 +7,10 @@ interface PixelModalProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  className?: string;
 }
 
-const PixelModal = ({ isOpen, onClose, title, children }: PixelModalProps) => {
+const PixelModal = ({ isOpen, onClose, title, children, className="" }: PixelModalProps) => {
   return (
     <AnimatePresence>
       {isOpen && (
@@ -31,9 +32,11 @@ const PixelModal = ({ isOpen, onClose, title, children }: PixelModalProps) => {
             exit={{ opacity: 0 }}
           >
             <motion.div
-              className="relative w-full max-w-lg bg-card border-4 border-border"
+              className={`relative w-full max-w-md border-4 border-primary p-6 ${className}`}
               style={{
-                boxShadow: "8px 8px 0 hsl(var(--foreground) / 0.2)",
+                backgroundColor: "hsl(var(--card))",
+                color: "hsl(var(--foreground))",
+                boxShadow: "8px 8px 0 hsl(var(--foreground) / 0.3)",
               }}
               initial={{ scale: 0.9, y: 20 }}
               animate={{ scale: 1, y: 0 }}

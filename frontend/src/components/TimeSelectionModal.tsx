@@ -21,6 +21,7 @@ const presets = [
 const TimeSelectionModal = ({ isOpen, onClose, onSelect }: TimeSelectionModalProps) => {
   const [customMinutes, setCustomMinutes] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   const handleSelect = (seconds: number) => {
     setSelected(seconds);
@@ -35,21 +36,33 @@ const TimeSelectionModal = ({ isOpen, onClose, onSelect }: TimeSelectionModalPro
     }
   };
 
-  const handleConfirm = () => {
-    if (selected) {
-      onSelect(selected);
-    } else if (customMinutes) {
-      onSelect(parseInt(customMinutes) * 60);
-    }
-    onClose();
-  };
+const handleConfirm = () => {
+  if (isProcessing) return;
+  
+  let selectedSeconds: number | null = null;
+  
+  if (selected) {
+    selectedSeconds = selected;
+  } else if (customMinutes && parseInt(customMinutes) > 0) {
+    selectedSeconds = parseInt(customMinutes) * 60;
+  }
+  
+  if (selectedSeconds) {
+    onSelect(selectedSeconds);
+  }
+};
 
   const isValid = selected || (customMinutes && parseInt(customMinutes) > 0);
 
   return (
-    <PixelModal isOpen={isOpen} onClose={onClose} title="Set Your Goal">
+    <PixelModal 
+      isOpen={isOpen} 
+      onClose={onClose} 
+      title="Set Your Goal"
+      className="theme-challenge"
+    >
       <div className="space-y-6">
-        <p className="text-pixel-sm text-muted-foreground">
+        <p className="text-pixel-sm text-foreground/80">
           How long will you stay present?
         </p>
 
@@ -59,14 +72,14 @@ const TimeSelectionModal = ({ isOpen, onClose, onSelect }: TimeSelectionModalPro
             <motion.button
               key={preset.seconds}
               onClick={() => handleSelect(preset.seconds)}
-              className={`p-3 border-4 text-pixel-sm uppercase transition-all ${
+              className={`p-3 border-4 text-pixel-sm uppercase transition-all font-pixel ${
                 selected === preset.seconds
                   ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-secondary border-border hover:border-primary"
+                  : "bg-secondary text-foreground border-border hover:border-primary"
               }`}
               style={{
                 boxShadow: selected === preset.seconds 
-                  ? "3px 3px 0 hsl(var(--foreground) / 0.2)"
+                  ? "3px 3px 0 hsl(var(--foreground) / 0.3)"
                   : "2px 2px 0 hsl(var(--foreground) / 0.1)",
               }}
               whileHover={{ x: 1, y: 1 }}
@@ -79,7 +92,7 @@ const TimeSelectionModal = ({ isOpen, onClose, onSelect }: TimeSelectionModalPro
 
         {/* Custom input */}
         <div className="space-y-2">
-          <label className="text-pixel-sm text-muted-foreground block">
+          <label className="text-pixel-sm text-foreground/80 block">
             Or enter custom (1-120 min):
           </label>
           <div className="flex gap-2 items-center">
@@ -90,9 +103,9 @@ const TimeSelectionModal = ({ isOpen, onClose, onSelect }: TimeSelectionModalPro
               value={customMinutes}
               onChange={(e) => handleCustomChange(e.target.value)}
               placeholder="0"
-              className="w-24 p-3 bg-secondary border-4 border-border text-pixel-base font-pixel focus:outline-none focus:border-primary"
+              className="w-24 p-3 bg-secondary border-4 border-border text-pixel-base font-pixel text-foreground focus:outline-none focus:border-primary"
             />
-            <span className="text-pixel-sm text-muted-foreground">minutes</span>
+            <span className="text-pixel-sm text-foreground/80">minutes</span>
           </div>
         </div>
 

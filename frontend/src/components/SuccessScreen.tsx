@@ -25,7 +25,7 @@ const SuccessScreen = ({ duration, mode, message }: SuccessScreenProps) => {
         {message && <motion.p className="text-pixel-lg text-primary mb-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.8 }}>{message}</motion.p>}
         
         <motion.div className="flex flex-col sm:flex-row gap-4 justify-center mt-8" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 2 }}>
-          <PixelButton onClick={() => navigate(mode === "competitive" ? "/competitive/play" : `/${mode}`)} variant="primary">Again</PixelButton>
+          <PixelButton onClick={() => navigate(mode === "competitive" ? "/competitive/play" : `/select-mode`)} variant="primary">Again</PixelButton>
           <PixelButton onClick={() => navigate(mode === "competitive" ? "/competitive" : "/select-mode")} variant="ghost">{mode === "competitive" ? "Leaderboard" : "Change Mode"}</PixelButton>
         </motion.div>
       </motion.div>

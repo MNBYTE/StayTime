@@ -112,6 +112,7 @@ const CasualMode = () => {
           className="mb-8"
         >
           <Hourglass 
+            mode="casual"
             isRunning={gameState === "playing"} 
             size="lg" 
           />
@@ -164,6 +165,7 @@ const CasualMode = () => {
         onClose={handleReset}
         reason={failReason}
         timeSpent={timeSpent}
+        mode="casual"
       />
     </div>
   );

@@ -1,67 +1,100 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { motion } from "framer-motion";
 import { useEffect, useState, useMemo } from "react";
 
 interface HourglassProps {
-  progress?: number; // Optional for modes that don't use progress
+  progress?: number; // 0 to 1 (0 = full top, 1 = full bottom) - for Challenge/Competitive
   isRunning: boolean;
   size?: "sm" | "md" | "lg";
+  mode?: "casual" | "challenge" | "competitive";
 }
 
-const Hourglass = ({ progress, isRunning, size = "lg" }: HourglassProps) => {
+const Hourglass = ({ 
+  progress, 
+  isRunning, 
+  size = "lg", 
+  mode = "casual" 
+}: HourglassProps) => {
   const [particles, setParticles] = useState<{ id: number; x: number; delay: number }[]>([]);
-  const [sandCycle, setSandCycle] = useState(0.5); // Start with some sand at top
+  const [sandCycle, setSandCycle] = useState(0.3); // Start with some sand at top
   
   const dimensions = useMemo(() => {
     switch (size) {
       case "sm": return { width: 80, height: 140 };
       case "md": return { width: 120, height: 200 };
       case "lg": return { width: 160, height: 280 };
+      default: return { width: 160, height: 280 };
     }
   }, [size]);
 
-  // Generate falling sand particles continuously when running
+  // For Casual mode: Infinite sand flow without progress
+  // For Challenge/Competitive: Progress-based sand flow
+  const isInfiniteMode = mode === "casual" || progress === undefined;
+
+  // Generate falling sand particles
   useEffect(() => {
     if (!isRunning) {
       setParticles([]);
-      setSandCycle(0.5); // Reset to half full when stopped
+      if (isInfiniteMode) {
+        setSandCycle(0.3); // Reset to partial sand when stopped
+      }
       return;
     }
 
+    // Particle generation - more particles when sand is flowing faster
     const particleInterval = setInterval(() => {
-      const newParticle = {
-        id: Date.now() + Math.random(),
-        x: Math.random() * 20 - 10,
-        delay: Math.random() * 0.5,
-      };
+      const particleCount = isInfiniteMode ? 3 : Math.max(1, Math.floor(3 * (progress || 0.5)));
       
-      setParticles(prev => [...prev.slice(-25), newParticle]);
-    }, 80);
+      const newParticles = Array.from({ length: particleCount }, (_, i) => ({
+        id: Date.now() + Math.random() + i,
+        x: Math.random() * 18 - 9, // Slightly narrower spread
+        delay: Math.random() * 0.3,
+        size: Math.random() * 1.5 + 0.5, // Random particle size
+      }));
+      
+      setParticles(prev => [...prev.slice(-30), ...newParticles]);
+    }, isInfiniteMode ? 100 : 120);
 
-    // For infinite modes, slowly cycle sand from top to bottom and reset
-    const cycleInterval = setInterval(() => {
-      setSandCycle(prev => {
-        // Slowly drain sand from top to bottom
-        if (prev < 0.95) {
-          return prev + 0.005;
-        } else {
-          // When bottom is almost full, reset to top
-          return 0.05;
-        }
-      });
-    }, 100);
+    // For Casual mode: Cycle sand from top to bottom and reset
+    if (isInfiniteMode) {
+      const cycleInterval = setInterval(() => {
+        setSandCycle(prev => {
+          if (prev < 0.92) {
+            return prev + 0.008; // Slower, smoother transition
+          } else {
+            // When bottom is almost full, reset to top
+            return 0.08;
+          }
+        });
+      }, 150);
+
+      return () => {
+        clearInterval(particleInterval);
+        clearInterval(cycleInterval);
+      };
+    }
 
     return () => {
       clearInterval(particleInterval);
-      clearInterval(cycleInterval);
     };
-  }, [isRunning]);
+  }, [isRunning, isInfiniteMode, progress]);
 
-  // Use progress if provided, otherwise use sand cycle for infinite effect
-  const effectiveProgress = progress !== undefined ? progress : sandCycle;
+  // Determine effective progress based on mode
+  const effectiveProgress = isInfiniteMode ? sandCycle : (progress || 0);
   
-  // Calculate sand levels - always have some sand at top and bottom
-  const topSandHeight = Math.max(10, (1 - effectiveProgress) * 70); // Minimum 10% at top
-  const bottomSandHeight = Math.max(10, effectiveProgress * 70); // Minimum 10% at bottom
+  // Calculate sand levels with smoother transitions
+  const topSandHeight = isInfiniteMode 
+    ? Math.max(15, (1 - effectiveProgress) * 65) // Always have sand in Casual
+    : (1 - effectiveProgress) * 66;
+  
+  const bottomSandHeight = isInfiniteMode 
+    ? Math.max(15, effectiveProgress * 65) // Always have sand in Casual
+    : effectiveProgress * 66;
+
+  // Particle speed based on progress
+  const particleSpeed = isInfiniteMode 
+    ? 0.9 + sandCycle * 0.3 // Faster as sand accumulates
+    : 0.8 + (progress || 0) * 0.4; // Faster as progress increases
 
   return (
     <div 
@@ -72,9 +105,11 @@ const Hourglass = ({ progress, isRunning, size = "lg" }: HourglassProps) => {
       <svg 
         viewBox="0 0 100 175" 
         className="w-full h-full"
-        style={{ filter: "drop-shadow(2px 2px 0 hsl(var(--foreground) / 0.1))" }}
+        style={{ 
+          filter: "drop-shadow(2px 2px 0 hsl(var(--foreground) / 0.1))",
+        }}
       >
-        {/* Outer frame */}
+        {/* Outer frame - thicker for better visibility */}
         <path
           d="M15 5 H85 V15 L55 85 V90 L85 160 V170 H15 V160 L45 90 V85 L15 15 Z"
           fill="none"
@@ -86,16 +121,16 @@ const Hourglass = ({ progress, isRunning, size = "lg" }: HourglassProps) => {
         {/* Top bulb background */}
         <path
           d="M20 10 H80 V15 L55 80 H45 L20 15 Z"
-          fill="hsl(var(--glass-bg))"
+          fill="hsl(var(--glass-bg) / 0.8)"
         />
         
         {/* Bottom bulb background */}
         <path
           d="M45 95 H55 L80 160 V165 H20 V160 L45 95 Z"
-          fill="hsl(var(--glass-bg))"
+          fill="hsl(var(--glass-bg) / 0.8)"
         />
         
-        {/* Top sand - always show some sand */}
+        {/* Clip paths for sand */}
         <defs>
           <clipPath id="topBulb">
             <path d="M22 12 H78 V15 L55 78 H45 L22 15 Z" />
@@ -103,35 +138,51 @@ const Hourglass = ({ progress, isRunning, size = "lg" }: HourglassProps) => {
           <clipPath id="bottomBulb">
             <path d="M45 97 H55 L78 158 V163 H22 V158 L45 97 Z" />
           </clipPath>
+          
+          {/* Gradient for sand */}
+          <linearGradient id="sandGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="hsl(var(--sand-primary))" />
+            <stop offset="100%" stopColor="hsl(var(--sand-secondary))" />
+          </linearGradient>
+          
+          <linearGradient id="sandHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="hsl(var(--sand-secondary) / 0.8)" />
+            <stop offset="50%" stopColor="hsl(var(--sand-primary) / 0.9)" />
+            <stop offset="100%" stopColor="hsl(var(--sand-secondary) / 0.8)" />
+          </linearGradient>
         </defs>
         
-        {/* Top sand - ALWAYS VISIBLE */}
+        {/* Top sand */}
         <g clipPath="url(#topBulb)">
           <motion.rect
             x="20"
             y={12 + (66 * effectiveProgress)}
             width="60"
-            height={Math.max(10, 66 - (66 * effectiveProgress))}
-            fill="hsl(var(--sand-primary))"
+            height={topSandHeight}
+            fill="url(#sandGradient)"
             initial={false}
             animate={{ 
               y: 12 + (66 * effectiveProgress),
-              height: Math.max(10, 66 - (66 * effectiveProgress))
+              height: topSandHeight
             }}
-            transition={{ duration: 0.5, ease: "linear" }}
+            transition={{ 
+              duration: isInfiniteMode ? 0.7 : 0.5, 
+              ease: isInfiniteMode ? "easeInOut" : "linear" 
+            }}
           />
-          {/* Sand gradient overlay */}
+          {/* Sand surface highlight */}
           <motion.rect
             x="20"
             y={12 + (66 * effectiveProgress)}
             width="60"
-            height="8"
-            fill="hsl(var(--sand-secondary))"
+            height="6"
+            fill="url(#sandHighlight)"
             initial={false}
-            animate={{ 
-              y: 12 + (66 * effectiveProgress)
+            animate={{ y: 12 + (66 * effectiveProgress) }}
+            transition={{ 
+              duration: isInfiniteMode ? 0.7 : 0.5,
+              ease: isInfiniteMode ? "easeInOut" : "linear"
             }}
-            transition={{ duration: 0.5, ease: "linear" }}
           />
         </g>
         
@@ -141,87 +192,122 @@ const Hourglass = ({ progress, isRunning, size = "lg" }: HourglassProps) => {
             x="20"
             y={163 - (66 * effectiveProgress)}
             width="60"
-            height={Math.max(10, 66 * effectiveProgress)}
-            fill="hsl(var(--sand-primary))"
+            height={bottomSandHeight}
+            fill="url(#sandGradient)"
             initial={false}
             animate={{ 
               y: 163 - (66 * effectiveProgress),
-              height: Math.max(10, 66 * effectiveProgress)
+              height: bottomSandHeight
             }}
-            transition={{ duration: 0.5, ease: "linear" }}
+            transition={{ 
+              duration: isInfiniteMode ? 0.7 : 0.5,
+              ease: isInfiniteMode ? "easeInOut" : "linear"
+            }}
           />
           {/* Sand pile top highlight */}
           <motion.rect
             x="20"
             y={163 - (66 * effectiveProgress)}
             width="60"
-            height="4"
-            fill="hsl(var(--sand-secondary))"
+            height="5"
+            fill="url(#sandHighlight)"
             initial={false}
-            animate={{ 
-              y: 163 - (66 * effectiveProgress)
+            animate={{ y: 163 - (66 * effectiveProgress) }}
+            transition={{ 
+              duration: isInfiniteMode ? 0.7 : 0.5,
+              ease: isInfiniteMode ? "easeInOut" : "linear"
             }}
-            transition={{ duration: 0.5, ease: "linear" }}
           />
         </g>
         
-        {/* Neck piece */}
+        {/* Neck piece with inner detail */}
         <rect x="46" y="82" width="8" height="11" fill="hsl(var(--glass-border))" />
+        <rect x="48" y="84" width="4" height="7" fill="hsl(var(--glass-bg))" />
         
         {/* Frame top bar */}
         <rect x="10" y="2" width="80" height="6" fill="hsl(var(--glass-border))" />
+        <rect x="12" y="4" width="76" height="2" fill="hsl(var(--glass-bg))" />
         
         {/* Frame bottom bar */}
         <rect x="10" y="167" width="80" height="6" fill="hsl(var(--glass-border))" />
+        <rect x="12" y="169" width="76" height="2" fill="hsl(var(--glass-bg))" />
         
         {/* Pixel details on frame */}
-        <rect x="12" y="4" width="4" height="2" fill="hsl(var(--foreground) / 0.3)" />
-        <rect x="84" y="4" width="4" height="2" fill="hsl(var(--foreground) / 0.3)" />
-        <rect x="12" y="169" width="4" height="2" fill="hsl(var(--foreground) / 0.3)" />
-        <rect x="84" y="169" width="4" height="2" fill="hsl(var(--foreground) / 0.3)" />
+        <rect x="12" y="4" width="4" height="2" fill="hsl(var(--foreground) / 0.4)" />
+        <rect x="84" y="4" width="4" height="2" fill="hsl(var(--foreground) / 0.4)" />
+        <rect x="12" y="169" width="4" height="2" fill="hsl(var(--foreground) / 0.4)" />
+        <rect x="84" y="169" width="4" height="2" fill="hsl(var(--foreground) / 0.4)" />
         
-        {/* Sand flow indicators in neck */}
+        {/* Sand flow indicators in neck - only show when running */}
         {isRunning && (
-          <>
+          <g>
             <motion.circle
               cx="50"
               cy="86"
-              r="2"
+              r="1.5"
               fill="hsl(var(--sand-primary))"
-              animate={{ opacity: [0.3, 1, 0.3] }}
-              transition={{ duration: 0.8, repeat: Infinity }}
+              animate={{ 
+                opacity: [0.2, 0.8, 0.2],
+                cy: [86, 87, 86]
+              }}
+              transition={{ 
+                duration: 0.6, 
+                repeat: Infinity,
+                ease: "easeInOut"
+              }}
             />
             <motion.circle
               cx="50"
               cy="88"
-              r="2"
+              r="1.5"
               fill="hsl(var(--sand-primary))"
-              animate={{ opacity: [0.3, 1, 0.3] }}
-              transition={{ duration: 0.8, repeat: Infinity, delay: 0.2 }}
+              animate={{ 
+                opacity: [0.2, 0.8, 0.2],
+                cy: [88, 89, 88]
+              }}
+              transition={{ 
+                duration: 0.6, 
+                repeat: Infinity,
+                ease: "easeInOut",
+                delay: 0.2
+              }}
             />
-          </>
+          </g>
         )}
+        
+        {/* Inner glass reflection */}
+        <path
+          d="M25 15 L48 70 M75 15 L52 70"
+          fill="none"
+          stroke="hsl(var(--glass-bg) / 0.6)"
+          strokeWidth="1"
+          strokeDasharray="2,2"
+        />
       </svg>
       
-      {/* Falling sand particles - always show when running */}
+      {/* Falling sand particles */}
       {isRunning && (
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          {particles.map((particle) => (
+          {particles.map((particle: any) => (
             <motion.div
               key={particle.id}
-              className="absolute w-1.5 h-1.5 bg-sand-primary rounded-full"
+              className="absolute rounded-full bg-sand-primary"
               style={{
                 left: `calc(50% + ${particle.x}px)`,
-                top: "40%", // Start from neck area
+                top: "40%",
+                width: `${particle.size}px`,
+                height: `${particle.size}px`,
+                boxShadow: `0 0 2px hsl(var(--sand-secondary) / 0.5)`,
               }}
               initial={{ y: 0, opacity: 1, scale: 1 }}
               animate={{ 
-                y: dimensions.height * 0.45, 
+                y: dimensions.height * 0.48, 
                 opacity: 0, 
-                scale: 0.5 
+                scale: 0.3,
+                x: particle.x * 0.5 // Slight horizontal drift
               }}
               transition={{
-                duration: 0.8,
+                duration: particleSpeed,
                 delay: particle.delay,
                 ease: "easeIn",
               }}
@@ -230,15 +316,26 @@ const Hourglass = ({ progress, isRunning, size = "lg" }: HourglassProps) => {
         </div>
       )}
       
-      {/* Subtle glow when running */}
+      {/* Subtle glow when running - varies by mode */}
       {isRunning && (
         <motion.div
-          className="absolute inset-0 rounded-full opacity-30"
+          className="absolute inset-0 rounded-full"
           style={{
-            background: "radial-gradient(circle, hsl(var(--sand-primary) / 0.4) 0%, transparent 70%)",
+            background: `radial-gradient(
+              circle at 50% 50%, 
+              hsl(var(--sand-primary) / ${isInfiniteMode ? 0.25 : 0.2}) 0%, 
+              transparent 70%
+            )`,
           }}
-          animate={{ scale: [1, 1.03, 1] }}
-          transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+          animate={{ 
+            scale: [1, 1.02, 1],
+            opacity: [0.2, 0.3, 0.2]
+          }}
+          transition={{ 
+            duration: isInfiniteMode ? 3 : 2, 
+            repeat: Infinity, 
+            ease: "easeInOut" 
+          }}
         />
       )}
     </div>

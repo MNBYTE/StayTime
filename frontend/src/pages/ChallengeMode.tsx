@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
@@ -8,21 +8,40 @@ import FailedAlert from "@/components/FailedAlert";
 import SuccessScreen from "@/components/SuccessScreen";
 import TimeSelectionModal from "@/components/TimeSelectionModal";
 import { useStayDetection } from "@/hooks/useStayDetection";
-import { useTimer } from "@/hooks/useTimer";
 
 const ChallengeMode = () => {
   const navigate = useNavigate();
   const [gameState, setGameState] = useState<"idle" | "selecting" | "playing" | "failed" | "success">("idle");
   const [failReason, setFailReason] = useState("");
   const [duration, setDuration] = useState(300); // Default 5 minutes
+  const [timeSpent, setTimeSpent] = useState(0);
+  const [progress, setProgress] = useState(0);
+  const startTimeRef = useRef<number | null>(null);
+  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleComplete = useCallback(() => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
     setGameState("success");
   }, []);
 
   const handleFail = useCallback((reason: string) => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+    
+    if (startTimeRef.current) {
+      const endTime = Date.now();
+      const secondsSpent = Math.floor((endTime - startTimeRef.current) / 1000);
+      setTimeSpent(secondsSpent);
+    }
+    
     setFailReason(reason);
     setGameState("failed");
+    startTimeRef.current = null;
   }, []);
 
   const { reset: resetDetection } = useStayDetection({
@@ -30,36 +49,75 @@ const ChallengeMode = () => {
     onFail: handleFail,
   });
 
-  const { progress, reset: resetTimer } = useTimer({
-    duration,
-    onComplete: handleComplete,
-    isRunning: gameState === "playing",
-  });
+  // Timer logic for challenge mode
+  useEffect(() => {
+    if (gameState === "playing" && startTimeRef.current && duration > 0) {
+      timerIntervalRef.current = setInterval(() => {
+        const currentTime = Date.now();
+        const elapsed = Math.floor((currentTime - startTimeRef.current!) / 1000);
+        setTimeSpent(elapsed);
+        
+        // Calculate progress (0 to 1)
+        const newProgress = Math.min(elapsed / duration, 1);
+        setProgress(newProgress);
+        
+        // Check if completed
+        if (elapsed >= duration) {
+          handleComplete();
+        }
+      }, 100);
+    }
 
-  const handleSelectTime = (seconds: number) => {
-    setDuration(seconds);
-    resetTimer();
-    resetDetection();
-    setGameState("playing");
-  };
+    return () => {
+      if (timerIntervalRef.current) {
+        clearInterval(timerIntervalRef.current);
+        timerIntervalRef.current = null;
+      }
+    };
+  }, [gameState, duration, handleComplete]);
+
+const handleSelectTime = useCallback((seconds: number) => {
+  console.log("✅ Time selected, starting challenge");
+  
+  // Set all state first
+  setDuration(seconds);
+  startTimeRef.current = Date.now();
+  setTimeSpent(0);
+  setProgress(0);
+  resetDetection();
+  
+  // Set playing state first
+  setGameState("playing");
+  
+  // Then close modal after a tiny delay
+  setTimeout(() => {
+    setGameState("playing"); // Ensure we're still in playing state
+  }, 10);
+}, [resetDetection]);
 
   const handleReset = () => {
-    resetTimer();
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+    startTimeRef.current = null;
+    setTimeSpent(0);
+    setProgress(0);
     resetDetection();
     setGameState("idle");
   };
 
   // Calculate dim opacity based on progress (starts dimming after 50%)
   const dimOpacity = gameState === "playing" && progress > 0.5 
-    ? Math.min((progress - 0.5) * 1.4, 0.7) // Max 70% dim
+    ? Math.min((progress - 0.5) * 1.4, 0.9) // Max 70% dim
     : 0;
 
   if (gameState === "success") {
-    return <SuccessScreen duration={duration} mode="challenge" />;
+    return <SuccessScreen  mode="challenge" duration={duration} message="You met the Goal!" />;
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 relative overflow-hidden theme-challenge">
+    <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-4 relative overflow-hidden theme-challenge">
       {/* Dim overlay */}
       <motion.div
         className="fixed inset-0 bg-black pointer-events-none z-20"
@@ -68,7 +126,7 @@ const ChallengeMode = () => {
       />
       
       {/* Scanlines */}
-      <div className="fixed inset-0 pointer-events-none scanlines opacity-20 z-10" />
+      <div className="fixed inset-0 pointer-events-none scanlines opacity-10 z-10" />
       
       {/* Back button */}
       {gameState === "idle" && (
@@ -78,18 +136,18 @@ const ChallengeMode = () => {
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
         >
-          <ArrowLeft className="w-5 h-5" />
-          <span className="text-pixel-sm">Back</span>
+          <ArrowLeft className="w-5 h-5 text-foreground" />
+          <span className="text-pixel-sm text-foreground">Back</span>
         </motion.button>
       )}
       
       {/* Mode label */}
       <motion.div
-        className="absolute top-4 right-4 px-3 py-1 bg-[hsl(200,30%,50%)]/20 border-2 border-[hsl(200,30%,50%)] z-30"
+        className="absolute top-4 right-4 px-3 py-1 bg-primary/20 border-2 border-primary z-30"
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
       >
-        <span className="text-pixel-xs uppercase tracking-wider">Challenge</span>
+        <span className="text-pixel-xs uppercase tracking-wider text-foreground">Challenge</span>
       </motion.div>
       
       {/* Main content */}
@@ -103,14 +161,20 @@ const ChallengeMode = () => {
         >
           <Hourglass 
             progress={progress} 
+            mode="challenge"
             isRunning={gameState === "playing"} 
             size="lg" 
           />
         </motion.div>
         
-        {/* Status text */}
+        {/* Status text - Fixed contrast */}
         <motion.p
-          className="text-pixel-base text-muted-foreground mb-8 text-center"
+          className="text-pixel-base mb-8 text-center"
+          style={{ 
+            color: progress >= 0.5 
+              ? "hsl(var(--foreground) / 0.9)" // Brighter when dark
+              : "hsl(var(--foreground) / 0.8)" 
+          }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
@@ -133,16 +197,16 @@ const ChallengeMode = () => {
           </motion.div>
         )}
         
-        {/* Playing indicator */}
+        {/* Playing indicator - Hidden timer as requested */}
         {gameState === "playing" && (
           <motion.div
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 mt-4"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
           >
-            <div className="w-2 h-2 bg-[hsl(200,30%,50%)] animate-blink" />
+            <div className="w-2 h-2 bg-primary animate-blink" />
             <span className="text-pixel-sm text-muted-foreground uppercase">
-              {Math.floor((1 - progress) * duration / 60)}:{Math.floor((1 - progress) * duration % 60).toString().padStart(2, '0')} remaining
+              In Progress
             </span>
           </motion.div>
         )}
@@ -155,11 +219,14 @@ const ChallengeMode = () => {
         onSelect={handleSelectTime}
       />
       
-      {/* Failed alert */}
+      {/* Failed alert with time spent and goal */}
       <FailedAlert
         isOpen={gameState === "failed"}
         onClose={handleReset}
         reason={failReason}
+        timeSpent={timeSpent}
+        targetTime={duration}
+        mode="challenge"
       />
     </div>
   );

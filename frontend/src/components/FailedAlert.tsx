@@ -2,16 +2,18 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useRef, useState } from "react";
 import html2canvas from "html2canvas";
 import PixelButton from "./PixelButton";
-import { Download, Share2, Copy } from "lucide-react";
+import { Download, Share2 } from "lucide-react";
 
 interface FailedAlertProps {
   isOpen: boolean;
   onClose: () => void;
   reason?: string;
   timeSpent?: number;
+  targetTime?: number; // Added for challenge mode
+  mode?: "casual" | "challenge" | "competitive";
 }
 
-const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) => {
+const FailedAlert = ({ isOpen, onClose, reason, timeSpent, targetTime, mode }: FailedAlertProps) => {
   const alertRef = useRef<HTMLDivElement>(null);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -21,18 +23,17 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) =
     setIsExporting(true);
     try {
       const canvas = await html2canvas(alertRef.current, {
-        backgroundColor: null,
-        scale: 2, // Higher quality
+        backgroundColor: mode === "challenge" ? "hsl(220, 15%, 12%)" : "hsl(35, 30%, 96%)",
+        scale: 2,
         useCORS: true,
       });
       
-      // Create download link
       const link = document.createElement("a");
-      link.download = `staytime-${timeSpent || 0}s-${new Date().toISOString().split('T')[0]}.png`;
+      const modeSuffix = mode ? `-${mode}` : '';
+      link.download = `hourglass-${timeSpent || 0}s${modeSuffix}-${new Date().toISOString().split('T')[0]}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
       
-      // Also copy to clipboard if supported
       if (navigator.clipboard && window.ClipboardItem) {
         try {
           canvas.toBlob(async (blob) => {
@@ -59,10 +60,17 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) =
       return;
     }
     
+    const modeText = mode ? ` (${mode} mode)` : '';
+    let shareText = `I stayed focused for ${formatTime(timeSpent || 0)} in Digital Hourglass${modeText}!`;
+    
+    if (targetTime) {
+      shareText += ` Goal was ${formatTime(targetTime)}.`;
+    }
+    
     try {
       await navigator.share({
-        title: `Hourglass - ${formatTime(timeSpent || 0)}`,
-        text: `I stayed focused for ${formatTime(timeSpent || 0)} in Stay Time!`,
+        title: `Hourglass - ${formatTime(timeSpent || 0)}${modeText}`,
+        text: shareText,
         url: window.location.href,
       });
     } catch (error) {
@@ -72,19 +80,67 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) =
     }
   };
 
+  // Mode color mapping - fixed for better contrast
+  const getModeColor = () => {
+    switch (mode) {
+      case "casual":
+        return "hsl(var(--casual-accent))";
+      case "challenge":
+        return "hsl(200, 30%, 50%)"; // Brighter for dark theme
+      case "competitive":
+        return "hsl(var(--competitive-accent))";
+      default:
+        return "hsl(var(--primary))";
+    }
+  };
+
+  const getModeText = () => {
+    switch (mode) {
+      case "casual":
+        return "CASUAL";
+      case "challenge":
+        return "CHALLENGE";
+      case "competitive":
+        return "COMPETITIVE";
+      default:
+        return "";
+    }
+  };
+
+  // Background color based on mode
+  const getBgColor = () => {
+    switch (mode) {
+      case "challenge":
+        return "hsl(220, 15%, 15%)";
+      case "competitive":
+        return "hsl(180, 20%, 12%)";
+      default:
+        return "hsl(var(--card))";
+    }
+  };
+
+  // Text color based on mode
+  const getTextColor = () => {
+    switch (mode) {
+      case "challenge":
+      case "competitive":
+        return "hsl(var(--foreground) / 0.9)";
+      default:
+        return "hsl(var(--foreground))";
+    }
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
           <motion.div
-            className="fixed inset-0 bg-foreground/70 z-50"
+            className="fixed inset-0 bg-black/70 z-50"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
           />
           
-          {/* Alert */}
           <motion.div
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
             initial={{ opacity: 0 }}
@@ -93,8 +149,10 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) =
           >
             <motion.div
               ref={alertRef}
-              className="relative w-full max-w-sm bg-card border-4 border-destructive p-8 text-center"
+              className="relative w-full max-w-sm p-8 text-center border-4 border-destructive"
               style={{
+                backgroundColor: getBgColor(),
+                color: getTextColor(),
                 boxShadow: "8px 8px 0 hsl(var(--destructive) / 0.3)",
               }}
               initial={{ scale: 0.8, y: 20 }}
@@ -114,14 +172,41 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) =
                 transition={{ duration: 0.3, repeat: 2, delay: 0.1 }}
               />
               
-              {/* Hidden watermark for screenshot */}
-              <div className="absolute bottom-4 right-4 text-pixel-xs text-muted-foreground/30">
-                staytime.vercel.app
+              {/* Mode Watermark */}
+              {mode && (
+                <motion.div 
+                  className="absolute top-3 left-3 px-2 py-1 border"
+                  style={{
+                    borderColor: getModeColor(),
+                    backgroundColor: `${getModeColor()}20`,
+                  }}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.3 }}
+                >
+                  <span 
+                    className="text-pixel-xs font-pixel uppercase tracking-wider"
+                    style={{ color: getModeColor() }}
+                  >
+                    {getModeText()}
+                  </span>
+                </motion.div>
+              )}
+              
+              {/* Website Watermark */}
+              <div className="absolute bottom-3 right-3 text-pixel-xs text-muted-foreground/40 font-mono">
+                digitalhourglass.app
               </div>
               
-              {/* Content */}
+              {/* Date Watermark */}
+              <div className="absolute bottom-3 left-3 text-pixel-xs text-muted-foreground/40 font-mono">
+                {new Date().toLocaleDateString()}
+              </div>
+              
+              {/* Main Content */}
               <motion.h2 
-                className="text-pixel-2xl font-pixel uppercase tracking-widest mb-4"
+                className="text-pixel-2xl font-pixel uppercase tracking-widest mb-4 pt-6"
+                style={{ color: getTextColor() }}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.2 }}
@@ -132,7 +217,8 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) =
               {/* Time spent display */}
               {timeSpent !== undefined && (
                 <motion.div 
-                  className="text-pixel-3xl font-pixel mb-4 text-foreground"
+                  className="text-pixel-3xl font-pixel mb-3"
+                  style={{ color: getTextColor() }}
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 0.25 }}
@@ -141,12 +227,37 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) =
                 </motion.div>
               )}
               
+              {/* Target time for challenge mode */}
+              {targetTime !== undefined && mode === "challenge" && (
+                <motion.div 
+                  className="text-pixel-base mb-4"
+                  style={{ color: getModeColor() }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.3 }}
+                >
+                  <div className="flex items-center justify-center gap-2">
+                    <span>Goal: {formatTime(targetTime)}</span>
+                    {timeSpent !== undefined && (
+                      <span className="text-pixel-sm">
+                        ({timeSpent >= targetTime ? "✓" : "✗"})
+                      </span>
+                    )}
+                  </div>
+                  {timeSpent !== undefined && targetTime > timeSpent && (
+                    <div className="text-pixel-sm text-muted-foreground mt-1">
+                      Short by {formatTime(targetTime - timeSpent)}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+              
               {reason && (
                 <motion.p 
                   className="text-pixel-sm text-muted-foreground mb-6"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: 0.3 }}
+                  transition={{ delay: 0.35 }}
                 >
                   ({reason})
                 </motion.p>
@@ -157,12 +268,13 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) =
                 className="flex gap-2 justify-center mb-4"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.35 }}
+                transition={{ delay: 0.4 }}
               >
                 <button
                   onClick={handleExportImage}
                   disabled={isExporting}
-                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-foreground/5 hover:bg-foreground/10 transition-colors text-pixel-sm disabled:opacity-50"
+                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-foreground/10 hover:bg-foreground/20 transition-colors text-pixel-sm disabled:opacity-50"
+                  style={{ color: getTextColor() }}
                 >
                   <Download className="w-4 h-4" />
                   {isExporting ? "Exporting..." : "Save Image"}
@@ -170,7 +282,8 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) =
                 
                 <button
                   onClick={handleShare}
-                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-foreground/5 hover:bg-foreground/10 transition-colors text-pixel-sm"
+                  className="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-foreground/10 hover:bg-foreground/20 transition-colors text-pixel-sm"
+                  style={{ color: getTextColor() }}
                 >
                   <Share2 className="w-4 h-4" />
                   Share
@@ -180,7 +293,7 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) =
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
+                transition={{ delay: 0.5 }}
               >
                 <PixelButton onClick={onClose} variant="secondary">
                   Continue
@@ -194,7 +307,6 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent }: FailedAlertProps) =
   );
 };
 
-// Helper function to format time
 const formatTime = (seconds: number): string => {
   if (seconds < 60) {
     return `${seconds}s`;

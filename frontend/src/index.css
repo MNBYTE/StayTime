@@ -67,6 +67,7 @@
     /* Hourglass specific */
     --sand-primary: 35 60% 70%;
     --sand-secondary: 30 45% 55%;
+    --sand-glow: 35 70% 75%;
     --glass-border: 35 20% 40%;
     --glass-bg: 35 20% 92%;
     
@@ -91,9 +92,9 @@
   /* Challenge Mode Theme */
   .theme-challenge {
     --background: 220 15% 12%;
-    --foreground: 220 10% 90%;
+    --foreground: 220 10% 95%;
     --card: 220 15% 15%;
-    --card-foreground: 220 10% 90%;
+    --card-foreground: 220 10% 95%;
     --popover: 220 15% 15%;
     --popover-foreground: 220 10% 90%;
     --primary: 200 30% 50%;
@@ -101,7 +102,7 @@
     --secondary: 220 15% 20%;
     --secondary-foreground: 220 10% 90%;
     --muted: 220 15% 20%;
-    --muted-foreground: 220 10% 60%;
+    --muted-foreground: 220 10% 75%;
     --accent: 45 40% 65%;
     --accent-foreground: 220 15% 10%;
     --border: 220 15% 25%;
@@ -110,6 +111,7 @@
     --sand-primary: 45 40% 65%;
     --sand-secondary: 40 35% 45%;
     --glass-border: 220 15% 40%;
+    --sand-glow: 45 50% 70%
     --glass-bg: 220 15% 18%;
   }
 
@@ -133,6 +135,7 @@
     --input: 180 20% 25%;
     --ring: 165 70% 50%;
     --sand-primary: 175 50% 55%;
+    --sand-glow: 175 60% 60%;
     --sand-secondary: 180 40% 35%;
     --glass-border: 175 40% 40%;
     --glass-bg: 180 20% 15%;
@@ -313,4 +316,71 @@
 
 .animate-blink {
   animation: blink 1s steps(1) infinite;
+}
+/* Force better contrast for specific elements */
+.text-foreground {
+  color: hsl(var(--foreground) / 0.95) !important;
+}
+
+.text-muted-foreground {
+  color: hsl(var(--muted-foreground) / 0.9) !important;
+}
+
+/* Input contrast */
+input, textarea, select {
+  background-color: hsl(var(--secondary)) !important;
+  color: hsl(var(--foreground) / 0.95) !important;
+  border-color: hsl(var(--border)) !important;
+}
+
+/* Button contrast */
+button:not([class*="bg-"]) {
+  background-color: hsl(var(--secondary)) !important;
+  color: hsl(var(--foreground) / 0.95) !important;
+}
+
+/* Enhanced sand color classes */
+.bg-sand-primary {
+  background-color: hsl(var(--sand-primary));
+}
+
+.bg-sand-secondary {
+  background-color: hsl(var(--sand-secondary));
+}
+
+.text-sand-primary {
+  color: hsl(var(--sand-primary));
+}
+
+/* Hourglass specific styles */
+.hourglass-container {
+  position: relative;
+  isolation: isolate;
+}
+
+.hourglass-container::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  background: radial-gradient(
+    circle at center,
+    hsl(var(--sand-glow) / 0.1) 0%,
+    transparent 60%
+  );
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.hourglass-container.running::before {
+  opacity: 1;
+}
+
+/* Particle optimization */
+@media (prefers-reduced-motion: reduce) {
+  .hourglass-container * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
