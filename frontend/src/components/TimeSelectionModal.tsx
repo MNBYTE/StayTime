@@ -61,7 +61,7 @@ const handleConfirm = () => {
       title="Set Your Goal"
       className="theme-challenge"
     >
-      <div className="space-y-6">
+      <div className="space-y-3 h-[49vh]">
         <p className="text-pixel-sm text-foreground/80">
           How long will you stay present?
         </p>

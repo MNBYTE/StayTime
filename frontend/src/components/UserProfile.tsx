@@ -44,7 +44,7 @@ const UserProfile = ({ user, stats, onLogout }: UserProfileProps) => {
             <h3 className="text-pixel-lg font-pixel uppercase tracking-wider text-foreground truncate">
               {user.username}
             </h3>
-            <p className="text-pixel-xs text-muted-foreground truncate">
+            <p className="text-pixel-s text-muted-foreground truncate">
               {user.email}
             </p>
           </div>

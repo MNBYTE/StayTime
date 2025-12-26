@@ -43,7 +43,7 @@ const CompetitiveHub = () => {
   const handleLogout = () => { logout(); navigate("/select-mode"); };
 
   return (
-    <div className="h-screen bg-background flex flex-col px-4 relative overflow-hidden theme-competitive">
+    <div className="h-auto lg:h-screen bg-background flex flex-col px-4 relative overflow-hidden theme-competitive">
       {/* Background effects */}
       <div className="fixed inset-0 pointer-events-none scanlines opacity-20 z-0" />
       <div 

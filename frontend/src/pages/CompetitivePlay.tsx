@@ -141,6 +141,7 @@ const CompetitivePlay = () => {
         >
           <Hourglass 
             isRunning={gameState === "playing"} 
+            failed={gameState === "failed"}
             size="lg" 
           />
         </motion.div>

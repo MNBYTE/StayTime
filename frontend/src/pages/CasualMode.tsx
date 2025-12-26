@@ -114,6 +114,7 @@ const CasualMode = () => {
           <Hourglass 
             mode="casual"
             isRunning={gameState === "playing"} 
+            failed={gameState === "failed"}
             size="lg" 
           />
         </motion.div>
@@ -128,9 +129,7 @@ const CasualMode = () => {
           {gameState === "idle" && "Stay as long as you can. No time limit."}
           {gameState === "playing" && "Stay present..."}
         </motion.p>
-        
-        {/* NO TIME DISPLAY HERE - removed the time indicator */}
-        
+                
         {/* Start button */}
         {gameState === "idle" && (
           <motion.div
@@ -169,21 +168,6 @@ const CasualMode = () => {
       />
     </div>
   );
-};
-
-// Helper function remains for FailedAlert
-const formatTime = (seconds: number): string => {
-  if (seconds < 60) {
-    return `${seconds}s`;
-  } else if (seconds < 3600) {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes}m ${remainingSeconds}s`;
-  } else {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    return `${hours}h ${minutes}m`;
-  }
 };
 
 export default CasualMode;

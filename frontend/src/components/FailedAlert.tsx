@@ -72,7 +72,7 @@ const FailedAlert = ({
     }
     
     const modeText = mode ? ` (${mode} mode)` : '';
-    let shareText = `I stayed focused for ${formatTime(timeSpent || 0)} in Digital Hourglass${modeText}!`;
+    let shareText = `I stayed focused for ${formatTime(timeSpent || 0)} in StayTime${modeText}!`;
     
     if (targetTime) {
       shareText += ` Goal was ${formatTime(targetTime)}.`;
@@ -206,7 +206,7 @@ const FailedAlert = ({
               
               {/* Website Watermark */}
               <div className="absolute bottom-3 right-3 text-pixel-xs text-muted-foreground/40 font-mono">
-                digitalhourglass.app
+                staytime.vercel.app
               </div>
               
               {/* Date Watermark */}

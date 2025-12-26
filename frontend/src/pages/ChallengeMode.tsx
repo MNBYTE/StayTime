@@ -163,6 +163,7 @@ const handleSelectTime = useCallback((seconds: number) => {
             progress={progress} 
             mode="challenge"
             isRunning={gameState === "playing"} 
+            failed={gameState === "failed"}
             size="lg" 
           />
         </motion.div>
