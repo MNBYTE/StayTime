@@ -8,6 +8,7 @@ import FailedAlert from "@/components/FailedAlert";
 import SuccessScreen from "@/components/SuccessScreen";
 import TimeSelectionModal from "@/components/TimeSelectionModal";
 import { useStayDetection } from "@/hooks/useStayDetection";
+import { useSoundEffects } from "@/hooks/useSoundEffects";
 
 const ChallengeMode = () => {
   const navigate = useNavigate();
@@ -18,16 +19,20 @@ const ChallengeMode = () => {
   const [progress, setProgress] = useState(0);
   const startTimeRef = useRef<number | null>(null);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const { playStart, playFail, playSuccess } = useSoundEffects();
 
   const handleComplete = useCallback(() => {
+    playSuccess();
     if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current);
       timerIntervalRef.current = null;
     }
     setGameState("success");
-  }, []);
+
+  }, [playSuccess]);
 
   const handleFail = useCallback((reason: string) => {
+    playFail("challenge");
     if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current);
       timerIntervalRef.current = null;
@@ -42,7 +47,7 @@ const ChallengeMode = () => {
     setFailReason(reason);
     setGameState("failed");
     startTimeRef.current = null;
-  }, []);
+  }, [playFail]);
 
   const { reset: resetDetection } = useStayDetection({
     isActive: gameState === "playing",
@@ -77,15 +82,13 @@ const ChallengeMode = () => {
   }, [gameState, duration, handleComplete]);
 
 const handleSelectTime = useCallback((seconds: number) => {
-  console.log("✅ Time selected, starting challenge");
-  
   // Set all state first
   setDuration(seconds);
   startTimeRef.current = Date.now();
   setTimeSpent(0);
   setProgress(0);
   resetDetection();
-  
+  playStart("challenge");
   // Set playing state first
   setGameState("playing");
   
@@ -93,7 +96,7 @@ const handleSelectTime = useCallback((seconds: number) => {
   setTimeout(() => {
     setGameState("playing"); // Ensure we're still in playing state
   }, 10);
-}, [resetDetection]);
+}, [resetDetection, playStart]);
 
   const handleReset = () => {
     if (timerIntervalRef.current) {

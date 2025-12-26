@@ -7,6 +7,7 @@ import PixelButton from "@/components/PixelButton";
 import { useStayDetection } from "@/hooks/useStayDetection";
 import { useAuth } from "@/contexts/AuthContext";
 import { sessionsApi } from "@/lib/api";
+import { useSoundEffects } from "@/hooks/useSoundEffects";
 
 const CompetitivePlay = () => {
   const navigate = useNavigate();
@@ -14,15 +15,17 @@ const CompetitivePlay = () => {
   const [gameState, setGameState] = useState<"idle" | "playing" | "failed">("idle");
   const [failReason, setFailReason] = useState("");
   const [timeSpent, setTimeSpent] = useState(0);
-  const [shouldSave, setShouldSave] = useState(false); // Track if session should be saved
+  const [shouldSave, setShouldSave] = useState(false); 
   const startTimeRef = useRef<number | null>(null);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const { playClick, playStart, playFail } = useSoundEffects();
 
   useEffect(() => { 
     if (!isAuthenticated) navigate("/competitive"); 
   }, [isAuthenticated, navigate]);
 
   const handleFail = useCallback(async (reason: string) => { 
+    playFail("competitive");
     if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current);
       timerIntervalRef.current = null;
@@ -50,7 +53,7 @@ const CompetitivePlay = () => {
     setFailReason(reason);
     setGameState("failed");
     startTimeRef.current = null;
-  }, [user, refreshProfile]);
+  }, [user, refreshProfile, playFail]);
 
   const { reset: resetDetection } = useStayDetection({ 
     isActive: gameState === "playing", 
@@ -80,6 +83,7 @@ const CompetitivePlay = () => {
     setTimeSpent(0);
     setShouldSave(false);
     resetDetection(); 
+    playStart("competitive");
     setGameState("playing"); 
   };
 

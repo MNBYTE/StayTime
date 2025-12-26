@@ -24,6 +24,28 @@ const createOscillator = (
   return { oscillator, gainNode, duration };
 };
 
+// Mode-specific sound presets
+const modeSoundPresets = {
+  casual: {
+    startNotes: [400, 500, 600, 700], // Gentle ascending
+    failNotes: [350, 250, 150], // Soft descending
+    tickRange: [1800, 2200], // Higher, softer ticks
+    successNotes: [523, 659, 784, 1047], // Pleasant arpeggio
+  },
+  challenge: {
+    startNotes: [300, 400, 500, 600], // Lower, more serious
+    failNotes: [450, 300, 150], // Sharp descending
+    tickRange: [1600, 2000], // Medium ticks
+    successNotes: [392, 523, 659, 880], // C4, C5, E5, A5 - triumphant
+  },
+  competitive: {
+    startNotes: [600, 800, 1000, 1200], // Sharp, attention-grabbing
+    failNotes: [500, 350, 200], // Harsh descending
+    tickRange: [1400, 1800], // Lower, more urgent ticks
+    successNotes: [659, 830, 988, 1318], // E5, G#5, B5, E6 - bright
+  },
+};
+
 export const useSoundEffects = () => {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const isEnabledRef = useRef(true);
@@ -44,13 +66,13 @@ export const useSoundEffects = () => {
     oscillator.stop(ctx.currentTime + duration);
   }, [getAudioContext]);
 
-  // Start sound - ascending notes
-  const playStart = useCallback(() => {
+  // Start sound - mode-specific ascending notes
+  const playStart = useCallback((mode: string = "casual") => {
     if (!isEnabledRef.current) return;
     const ctx = getAudioContext();
-    const notes = [400, 500, 600, 800];
+    const preset = modeSoundPresets[mode as keyof typeof modeSoundPresets] || modeSoundPresets.casual;
     
-    notes.forEach((freq, i) => {
+    preset.startNotes.forEach((freq, i) => {
       setTimeout(() => {
         const { oscillator, duration } = createOscillator(ctx, freq, "square", 0.1, 0.25);
         oscillator.start();
@@ -59,13 +81,13 @@ export const useSoundEffects = () => {
     });
   }, [getAudioContext]);
 
-  // Success sound - triumphant ascending arpeggio
-  const playSuccess = useCallback(() => {
+  // Success sound - mode-specific triumphant ascending
+  const playSuccess = useCallback((mode: string = "casual") => {
     if (!isEnabledRef.current) return;
     const ctx = getAudioContext();
-    const notes = [523, 659, 784, 1047]; // C5, E5, G5, C6
+    const preset = modeSoundPresets[mode as keyof typeof modeSoundPresets] || modeSoundPresets.casual;
     
-    notes.forEach((freq, i) => {
+    preset.successNotes.forEach((freq, i) => {
       setTimeout(() => {
         const { oscillator, duration } = createOscillator(ctx, freq, "square", 0.2, 0.3);
         oscillator.start();
@@ -74,13 +96,13 @@ export const useSoundEffects = () => {
     });
   }, [getAudioContext]);
 
-  // Failure sound - descending harsh tones
-  const playFail = useCallback(() => {
+  // Failure sound - mode-specific descending tones
+  const playFail = useCallback((mode: string = "casual") => {
     if (!isEnabledRef.current) return;
     const ctx = getAudioContext();
-    const notes = [400, 300, 200];
+    const preset = modeSoundPresets[mode as keyof typeof modeSoundPresets] || modeSoundPresets.casual;
     
-    notes.forEach((freq, i) => {
+    preset.failNotes.forEach((freq, i) => {
       setTimeout(() => {
         const { oscillator, duration } = createOscillator(ctx, freq, "sawtooth", 0.15, 0.3);
         oscillator.start();
@@ -89,11 +111,15 @@ export const useSoundEffects = () => {
     });
   }, [getAudioContext]);
 
-  // Tick sound - subtle sand grain
-  const playTick = useCallback(() => {
+  // Tick sound - subtle sand grain, mode-specific
+  const playTick = useCallback((mode: string = "casual") => {
     if (!isEnabledRef.current) return;
     const ctx = getAudioContext();
-    const { oscillator, duration } = createOscillator(ctx, 2000 + Math.random() * 500, "sine", 0.02, 0.05);
+    const preset = modeSoundPresets[mode as keyof typeof modeSoundPresets] || modeSoundPresets.casual;
+    const [min, max] = preset.tickRange;
+    const frequency = min + Math.random() * (max - min);
+    
+    const { oscillator, duration } = createOscillator(ctx, frequency, "sine", 0.02, 0.05);
     oscillator.start();
     oscillator.stop(ctx.currentTime + duration);
   }, [getAudioContext]);

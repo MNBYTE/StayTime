@@ -6,6 +6,7 @@ import Hourglass from "@/components/Hourglass";
 import PixelButton from "@/components/PixelButton";
 import FailedAlert from "@/components/FailedAlert";
 import { useStayDetection } from "@/hooks/useStayDetection";
+import { useSoundEffects } from "@/hooks/useSoundEffects";
 
 const CasualMode = () => {
   const navigate = useNavigate();
@@ -14,8 +15,9 @@ const CasualMode = () => {
   const [timeSpent, setTimeSpent] = useState(0);
   const startTimeRef = useRef<number | null>(null);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
-
+  const { playClick, playStart, playFail } = useSoundEffects();
   const handleFail = useCallback((reason: string) => {
+    playFail("casual");
     if (timerIntervalRef.current) {
       clearInterval(timerIntervalRef.current);
       timerIntervalRef.current = null;
@@ -30,7 +32,7 @@ const CasualMode = () => {
     setFailReason(reason);
     setGameState("failed");
     startTimeRef.current = null;
-  }, []);
+  }, [playFail]);
 
   const { reset: resetDetection } = useStayDetection({
     isActive: gameState === "playing",
@@ -41,6 +43,7 @@ const CasualMode = () => {
     startTimeRef.current = Date.now();
     setTimeSpent(0);
     resetDetection();
+    playStart("casual");
     setGameState("playing");
   };
 
