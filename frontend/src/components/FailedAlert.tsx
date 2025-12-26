@@ -206,7 +206,7 @@ const FailedAlert = ({
               
               {/* Website Watermark */}
               <div className="absolute bottom-3 right-3 text-pixel-xs text-muted-foreground/40 font-mono">
-                staytime.vercel.app
+                  {import.meta.env.VITE_FRONTEND_URL}
               </div>
               
               {/* Date Watermark */}

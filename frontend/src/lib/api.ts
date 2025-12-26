@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-const API_BASE = "https://stay-time.onrender.com/api";
+const API_BASE =   import.meta.env.VITE_API_URL;
 
 interface ApiResponse<T = unknown> {
   success: boolean;
