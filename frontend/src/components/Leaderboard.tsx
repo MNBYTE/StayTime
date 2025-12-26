@@ -25,70 +25,78 @@ const formatTime = (seconds: number): string => {
 const getRankIcon = (rank: number) => {
   switch (rank) {
     case 1:
-      return <Trophy className="w-5 h-5 text-[hsl(45,100%,50%)]" />;
+      return <Trophy className="w-5 h-5 text-yellow-500" />;
     case 2:
-      return <Medal className="w-5 h-5 text-[hsl(0,0%,75%)]" />;
+      return <Medal className="w-5 h-5 text-gray-400" />;
     case 3:
-      return <Award className="w-5 h-5 text-[hsl(30,70%,50%)]" />;
+      return <Award className="w-5 h-5 text-orange-500" />;
     default:
-      return <span className="text-pixel-sm w-5 text-center">{rank}</span>;
+      return <span className="text-pixel-sm w-5 text-center text-foreground">{rank}</span>;
   }
 };
 
 const Leaderboard = ({ entries, currentUser, isLoading }: LeaderboardProps) => {
   return (
-    <div className="w-full max-w-md">
-      <h3 className="text-pixel-lg font-pixel uppercase tracking-wider mb-4 text-center">
-        Leaderboard
-      </h3>
-      
-      <div className="border-4 border-border bg-card">
-        {/* Header */}
-        <div className="grid grid-cols-12 gap-2 p-3 bg-secondary border-b-4 border-border text-pixel-xs uppercase tracking-wider">
-          <div className="col-span-2 text-center">#</div>
-          <div className="col-span-6">Player</div>
-          <div className="col-span-4 text-right">Best Time</div>
+    <div className="h-full flex flex-col border-4 border-border bg-card overflow-hidden">
+      {/* Header */}
+      <div className="grid grid-cols-12 gap-2 p-3 bg-secondary border-b-4 border-border">
+        <div className="col-span-2 text-center">
+          <span className="text-pixel-xs uppercase tracking-wider text-foreground">#</span>
         </div>
-        
-        {/* Entries */}
-        <div className="divide-y-2 divide-border max-h-[400px] overflow-y-auto">
-          {isLoading ? (
-            <div className="p-8 text-center text-pixel-sm text-muted-foreground">
-              Loading...
+        <div className="col-span-6">
+          <span className="text-pixel-xs uppercase tracking-wider text-foreground">Player</span>
+        </div>
+        <div className="col-span-4 text-right">
+          <span className="text-pixel-xs uppercase tracking-wider text-foreground">Best Time</span>
+        </div>
+      </div>
+      
+      {/* Entries - Scrollable area */}
+      <div className="flex-1 overflow-y-auto">
+        {isLoading ? (
+          <div className="h-full flex items-center justify-center p-8">
+            <div className="text-pixel-sm text-muted-foreground">Loading...</div>
+          </div>
+        ) : entries.length === 0 ? (
+          <div className="h-full flex items-center justify-center p-8">
+            <div className="text-pixel-sm text-muted-foreground text-center">
+              No entries yet.<br />Be the first!
             </div>
-          ) : entries.length === 0 ? (
-            <div className="p-8 text-center text-pixel-sm text-muted-foreground">
-              No entries yet. Be the first!
-            </div>
-          ) : (
-            entries.map((entry, index) => (
+          </div>
+        ) : (
+          <div className="divide-y-2 divide-border">
+            {entries.map((entry, index) => (
               <motion.div
                 key={entry.username + entry.rank}
                 className={`grid grid-cols-12 gap-2 p-3 items-center ${
                   entry.is_current_user || entry.username === currentUser
-                    ? "bg-primary/10 border-l-4 border-l-primary" 
+                    ? "bg-primary/20 border-l-4 border-l-primary" 
                     : ""
                 }`}
-                initial={{ opacity: 0, x: -20 }}
+                initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: index * 0.03 }}
+                transition={{ delay: index * 0.02 }}
               >
                 <div className="col-span-2 flex justify-center">
                   {getRankIcon(entry.rank)}
                 </div>
-                <div className="col-span-6 text-pixel-sm truncate">
-                  {entry.username}
-                  {(entry.is_current_user || entry.username === currentUser) && (
-                    <span className="text-primary ml-1">(you)</span>
-                  )}
+                <div className="col-span-6">
+                  <div className="text-pixel-sm truncate text-foreground">
+                    {entry.username}
+                    {(entry.is_current_user || entry.username === currentUser) && (
+                      <span className="text-primary ml-1">(you)</span>
+                    )}
+                  </div>
                 </div>
-                <div className="col-span-4 text-pixel-sm text-right text-accent">
-                  {formatTime(entry.highest_session_seconds)}
+                <div className="col-span-4 text-right">
+                  <div className="text-pixel-sm text-accent font-pixel">
+                    {formatTime(entry.highest_session_seconds)}
+                  </div>
                 </div>
               </motion.div>
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

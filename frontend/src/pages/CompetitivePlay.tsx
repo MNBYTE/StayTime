@@ -1,73 +1,195 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import Hourglass from "@/components/Hourglass";
 import FailedAlert from "@/components/FailedAlert";
-import SuccessScreen from "@/components/SuccessScreen";
 import PixelButton from "@/components/PixelButton";
 import { useStayDetection } from "@/hooks/useStayDetection";
-import { useTimer } from "@/hooks/useTimer";
 import { useAuth } from "@/contexts/AuthContext";
 import { sessionsApi } from "@/lib/api";
-
-const COMPETITIVE_DURATION = 120;
 
 const CompetitivePlay = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, refreshProfile } = useAuth();
-  const [gameState, setGameState] = useState<"idle" | "playing" | "failed" | "success">("idle");
+  const [gameState, setGameState] = useState<"idle" | "playing" | "failed">("idle");
   const [failReason, setFailReason] = useState("");
-  const [recordMessage, setRecordMessage] = useState("");
+  const [timeSpent, setTimeSpent] = useState(0);
+  const [shouldSave, setShouldSave] = useState(false); // Track if session should be saved
+  const startTimeRef = useRef<number | null>(null);
+  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  useEffect(() => { if (!isAuthenticated) navigate("/competitive"); }, [isAuthenticated, navigate]);
+  useEffect(() => { 
+    if (!isAuthenticated) navigate("/competitive"); 
+  }, [isAuthenticated, navigate]);
 
-  const handleComplete = useCallback(async () => {
-    try {
-      const result = await sessionsApi.complete(COMPETITIVE_DURATION, "competitive");
-      setRecordMessage(result.message);
-      await refreshProfile();
-    } catch (e) { console.error(e); }
-    setGameState("success");
-  }, [refreshProfile]);
+  const handleFail = useCallback(async (reason: string) => { 
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+    
+    let secondsSpent = 0;
+    if (startTimeRef.current) {
+      const endTime = Date.now();
+      secondsSpent = Math.floor((endTime - startTimeRef.current) / 1000);
+      setTimeSpent(secondsSpent);
+    }
+    
+    // Save the session immediately on fail (for competitive mode)
+    if (secondsSpent > 0 && user) {
+      try {
+        const result = await sessionsApi.complete(secondsSpent, "competitive");
+        console.log("Session saved:", result);
+        await refreshProfile();
+      } catch (e) { 
+        console.error("Failed to save session:", e);
+        // Still show the alert, but indicate save failed
+      }
+    }
+    
+    setFailReason(reason);
+    setGameState("failed");
+    startTimeRef.current = null;
+  }, [user, refreshProfile]);
 
-  const handleFail = useCallback((reason: string) => { setFailReason(reason); setGameState("failed"); }, []);
+  const { reset: resetDetection } = useStayDetection({ 
+    isActive: gameState === "playing", 
+    onFail: handleFail 
+  });
 
-  const { reset: resetDetection } = useStayDetection({ isActive: gameState === "playing", onFail: handleFail });
-  const { progress, elapsed, reset: resetTimer } = useTimer({ duration: COMPETITIVE_DURATION, onComplete: handleComplete, isRunning: gameState === "playing" });
+  // Timer for competitive mode (infinite but records time)
+  useEffect(() => {
+    if (gameState === "playing" && startTimeRef.current) {
+      timerIntervalRef.current = setInterval(() => {
+        const currentTime = Date.now();
+        const elapsed = Math.floor((currentTime - startTimeRef.current!) / 1000);
+        setTimeSpent(elapsed);
+      }, 100);
+    }
 
-  const handleStart = () => { resetTimer(); resetDetection(); setGameState("playing"); };
-  const handleReset = async () => {
-    if (elapsed >= 5) { try { await sessionsApi.complete(Math.floor(elapsed), "competitive"); } catch (e) { console.error(e); } }
+    return () => {
+      if (timerIntervalRef.current) {
+        clearInterval(timerIntervalRef.current);
+        timerIntervalRef.current = null;
+      }
+    };
+  }, [gameState]);
+
+  const handleStart = () => { 
+    startTimeRef.current = Date.now();
+    setTimeSpent(0);
+    setShouldSave(false);
+    resetDetection(); 
+    setGameState("playing"); 
+  };
+
+  const handleReset = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+    startTimeRef.current = null;
     navigate("/competitive");
   };
 
-  if (gameState === "success") return <div className="theme-competitive"><SuccessScreen duration={COMPETITIVE_DURATION} mode="competitive" message={recordMessage} /></div>;
+  // Function to handle "Continue" click - no need to save again, already saved on fail
+  const handleContinue = () => {
+    handleReset();
+  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4 relative overflow-hidden theme-competitive">
+      {/* Background effects */}
       <div className="fixed inset-0 pointer-events-none scanlines opacity-20" />
-      <div className="fixed inset-0 pointer-events-none opacity-10" style={{ background: "radial-gradient(circle at 50% 50%, hsl(var(--primary)) 0%, transparent 40%)" }} />
+      <div 
+        className="fixed inset-0 pointer-events-none opacity-10" 
+        style={{ 
+          background: "radial-gradient(circle at 50% 50%, hsl(var(--primary)) 0%, transparent 40%)" 
+        }} 
+      />
       
-      <motion.div className="absolute top-4 right-4 px-3 py-1 bg-primary/20 border-2 border-primary z-10" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-        <span className="text-pixel-xs uppercase tracking-wider pixel-glow">Competitive</span>
+      {/* Mode label */}
+      <motion.div 
+        className="absolute top-4 right-4 px-3 py-1 bg-primary/20 border-2 border-primary z-10"
+        initial={{ opacity: 0, x: 20 }} 
+        animate={{ opacity: 1, x: 0 }}
+      >
+        <span className="text-pixel-xs uppercase tracking-wider text-foreground">
+          Competitive
+        </span>
       </motion.div>
       
-      {user && <motion.div className="absolute top-4 left-4 px-3 py-1 border-2 border-border" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }}><span className="text-pixel-xs">{user.username}</span></motion.div>}
+      {/* Username display */}
+      {user && (
+        <motion.div 
+          className="absolute top-4 left-4 px-3 py-1 border-2 border-border bg-card/50 backdrop-blur-sm z-10"
+          initial={{ opacity: 0, x: -20 }} 
+          animate={{ opacity: 1, x: 0 }}
+        >
+          <span className="text-pixel-xs text-foreground font-pixel">
+            {user.username}
+          </span>
+        </motion.div>
+      )}
       
+      {/* Main content */}
       <div className="flex flex-col items-center relative z-10">
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="mb-8">
-          <Hourglass progress={progress} isRunning={gameState === "playing"} size="lg" />
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.9 }} 
+          animate={{ opacity: 1, scale: 1 }} 
+          className="mb-8"
+        >
+          <Hourglass 
+            isRunning={gameState === "playing"} 
+            size="lg" 
+          />
         </motion.div>
         
-        <motion.p className="text-pixel-base text-muted-foreground mb-8 text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          {gameState === "idle" ? "Your time will be recorded." : "Stay present..."}
+        {/* Status text */}
+        <motion.p 
+          className="text-pixel-base mb-8 text-center text-foreground/80"
+          initial={{ opacity: 0 }} 
+          animate={{ opacity: 1 }}
+        >
+          {gameState === "idle" ? "Stay focused. Your best time will be recorded." : "Stay present..."}
         </motion.p>
         
-        {gameState === "idle" && <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}><PixelButton size="lg" onClick={handleStart}>Begin</PixelButton></motion.div>}
-        {gameState === "playing" && <motion.div className="flex items-center gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }}><div className="w-2 h-2 bg-primary animate-blink" /><span className="text-pixel-sm text-muted-foreground uppercase pixel-glow">Recording</span></motion.div>}
+        {/* Start button */}
+        {gameState === "idle" && (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }} 
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <PixelButton size="lg" onClick={handleStart}>
+              Begin
+            </PixelButton>
+          </motion.div>
+        )}
+        
+        {/* Playing indicator */}
+        {gameState === "playing" && (
+          <motion.div 
+            className="flex items-center gap-2 mt-4"
+            initial={{ opacity: 0 }} 
+            animate={{ opacity: 1 }}
+          >
+            <div className="w-2 h-2 bg-primary animate-blink" />
+            <span className="text-pixel-sm text-foreground/70 uppercase">
+              Recording
+            </span>
+          </motion.div>
+        )}
       </div>
       
-      <FailedAlert isOpen={gameState === "failed"} onClose={handleReset} reason={failReason} />
+      {/* Failed alert - Sessions are automatically saved on fail */}
+      <FailedAlert 
+        isOpen={gameState === "failed"} 
+        onClose={handleContinue} 
+        reason={failReason}
+        timeSpent={timeSpent}
+        mode="competitive"
+        showWarning={false}
+      />
     </div>
   );
 };

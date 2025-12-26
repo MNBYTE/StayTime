@@ -2,18 +2,27 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useRef, useState } from "react";
 import html2canvas from "html2canvas";
 import PixelButton from "./PixelButton";
-import { Download, Share2 } from "lucide-react";
+import { Download, Share2, AlertTriangle } from "lucide-react";
 
 interface FailedAlertProps {
   isOpen: boolean;
   onClose: () => void;
   reason?: string;
   timeSpent?: number;
-  targetTime?: number; // Added for challenge mode
+  targetTime?: number; 
   mode?: "casual" | "challenge" | "competitive";
+  showWarning?: boolean; // New prop for competitive mode warning
 }
 
-const FailedAlert = ({ isOpen, onClose, reason, timeSpent, targetTime, mode }: FailedAlertProps) => {
+const FailedAlert = ({ 
+  isOpen, 
+  onClose, 
+  reason, 
+  timeSpent, 
+  targetTime, 
+  mode, 
+  showWarning = false 
+}: FailedAlertProps) => {
   const alertRef = useRef<HTMLDivElement>(null);
   const [isExporting, setIsExporting] = useState(false);
 
@@ -23,7 +32,9 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent, targetTime, mode }: F
     setIsExporting(true);
     try {
       const canvas = await html2canvas(alertRef.current, {
-        backgroundColor: mode === "challenge" ? "hsl(220, 15%, 12%)" : "hsl(35, 30%, 96%)",
+        backgroundColor: mode === "competitive" ? "hsl(180, 20%, 12%)" : 
+                       mode === "challenge" ? "hsl(220, 15%, 12%)" : 
+                       "hsl(35, 30%, 96%)",
         scale: 2,
         useCORS: true,
       });
@@ -80,13 +91,13 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent, targetTime, mode }: F
     }
   };
 
-  // Mode color mapping - fixed for better contrast
+  // Mode color mapping
   const getModeColor = () => {
     switch (mode) {
       case "casual":
         return "hsl(var(--casual-accent))";
       case "challenge":
-        return "hsl(200, 30%, 50%)"; // Brighter for dark theme
+        return "hsl(200, 30%, 50%)";
       case "competitive":
         return "hsl(var(--competitive-accent))";
       default:
@@ -124,7 +135,7 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent, targetTime, mode }: F
     switch (mode) {
       case "challenge":
       case "competitive":
-        return "hsl(var(--foreground) / 0.9)";
+        return "hsl(var(--foreground))";
       default:
         return "hsl(var(--foreground))";
     }
@@ -205,8 +216,7 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent, targetTime, mode }: F
               
               {/* Main Content */}
               <motion.h2 
-                className="text-pixel-2xl font-pixel uppercase tracking-widest mb-4 pt-6"
-                style={{ color: getTextColor() }}
+                className="text-pixel-2xl font-pixel uppercase tracking-widest mb-4 pt-6 text-foreground"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.2 }}
@@ -217,8 +227,7 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent, targetTime, mode }: F
               {/* Time spent display */}
               {timeSpent !== undefined && (
                 <motion.div 
-                  className="text-pixel-3xl font-pixel mb-3"
-                  style={{ color: getTextColor() }}
+                  className="text-pixel-3xl font-pixel mb-3 text-foreground"
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ delay: 0.25 }}
@@ -252,12 +261,31 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent, targetTime, mode }: F
                 </motion.div>
               )}
               
+{showWarning && mode === "competitive" && (
+  <motion.div
+    className="bg-primary/10 border-2 border-primary p-3 mb-4"
+    initial={{ opacity: 0, y: 10 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ delay: 0.35 }}
+  >
+    <div className="flex items-center gap-2 mb-1">
+      <AlertTriangle className="w-4 h-4 text-primary" />
+      <span className="text-pixel-xs text-primary font-bold">
+        Important
+      </span>
+    </div>
+    <p className="text-pixel-xs text-foreground/80 text-left">
+      This time won't be saved to your dashboard & leaderboard unless you click "Continue".
+    </p>
+  </motion.div>
+)}
+              
               {reason && (
                 <motion.p 
                   className="text-pixel-sm text-muted-foreground mb-6"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: 0.35 }}
+                  transition={{ delay: 0.4 }}
                 >
                   ({reason})
                 </motion.p>
@@ -268,7 +296,7 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent, targetTime, mode }: F
                 className="flex gap-2 justify-center mb-4"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
+                transition={{ delay: showWarning ? 0.45 : 0.4 }}
               >
                 <button
                   onClick={handleExportImage}
@@ -293,7 +321,7 @@ const FailedAlert = ({ isOpen, onClose, reason, timeSpent, targetTime, mode }: F
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.5 }}
+                transition={{ delay: showWarning ? 0.5 : 0.45 }}
               >
                 <PixelButton onClick={onClose} variant="secondary">
                   Continue

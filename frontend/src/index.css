@@ -118,20 +118,20 @@
   /* Competitive Mode Theme */
   .theme-competitive {
     --background: 180 20% 8%;
-    --foreground: 175 60% 85%;
+    --foreground: 175 60% 92%;
     --card: 180 20% 12%;
-    --card-foreground: 175 60% 85%;
+    --card-foreground: 175 60% 92%;
     --popover: 180 20% 12%;
     --popover-foreground: 175 60% 85%;
     --primary: 165 70% 50%;
     --primary-foreground: 180 20% 8%;
-    --secondary: 180 20% 15%;
-    --secondary-foreground: 175 60% 85%;
+    --secondary: 180 20% 18%;
+    --secondary-foreground: 175 60% 92%;
     --muted: 180 20% 18%;
-    --muted-foreground: 175 30% 55%;
+    --muted-foreground: 175 40% 70%;
     --accent: 175 50% 55%;
     --accent-foreground: 180 20% 8%;
-    --border: 180 20% 25%;
+    --border: 180 20% 35%;
     --input: 180 20% 25%;
     --ring: 165 70% 50%;
     --sand-primary: 175 50% 55%;
@@ -383,4 +383,41 @@ button:not([class*="bg-"]) {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+/* Force text colors in competitive theme */
+.theme-competitive .text-foreground {
+  color: hsl(var(--foreground) / 0.95) !important;
+}
+
+.theme-competitive .text-muted-foreground {
+  color: hsl(var(--muted-foreground) / 0.9) !important;
+}
+
+/* Fix scrollbar styling */
+.theme-competitive ::-webkit-scrollbar {
+  width: 10px;
+}
+
+.theme-competitive ::-webkit-scrollbar-track {
+  background: hsl(var(--secondary) / 0.5);
+}
+
+.theme-competitive ::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary) / 0.5);
+  border: 2px solid hsl(var(--secondary));
+}
+
+.theme-competitive ::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--primary) / 0.7);
+}
+
+/* Ensure buttons have proper contrast */
+.theme-competitive button:not(.bg-primary):not(.bg-destructive) {
+  background-color: hsl(var(--secondary)) !important;
+  color: hsl(var(--foreground)) !important;
+  border-color: hsl(var(--border)) !important;
+}
+
+.theme-competitive button:hover:not(.bg-primary):not(.bg-destructive) {
+  background-color: hsl(var(--secondary) / 0.8) !important;
 }
