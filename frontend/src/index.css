@@ -1,0 +1,316 @@
+@import "@fontsource/vt323";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Stay-Time Design System - Pixel Minimalist Zen */
+
+@layer base {
+  :root {
+    /* Casual Mode - Warm Sand */
+    --casual-bg: 35 30% 96%;
+    --casual-fg: 35 25% 20%;
+    --casual-sand: 35 60% 70%;
+    --casual-sand-dark: 30 45% 55%;
+    --casual-accent: 25 50% 60%;
+    --casual-muted: 35 20% 85%;
+    
+    /* Challenge Mode - Deep Slate */
+    --challenge-bg: 220 15% 12%;
+    --challenge-fg: 220 10% 90%;
+    --challenge-sand: 45 40% 65%;
+    --challenge-sand-dark: 40 35% 45%;
+    --challenge-accent: 200 30% 50%;
+    --challenge-muted: 220 15% 25%;
+    
+    /* Competitive Mode - Retro Pixel */
+    --competitive-bg: 180 20% 8%;
+    --competitive-fg: 175 60% 85%;
+    --competitive-sand: 175 50% 55%;
+    --competitive-sand-dark: 180 40% 35%;
+    --competitive-accent: 165 70% 50%;
+    --competitive-muted: 180 20% 20%;
+    --competitive-glow: 175 80% 60%;
+    
+    /* Default - Casual Theme */
+    --background: 35 30% 96%;
+    --foreground: 35 25% 20%;
+    
+    --card: 35 25% 94%;
+    --card-foreground: 35 25% 20%;
+    
+    --popover: 35 25% 94%;
+    --popover-foreground: 35 25% 20%;
+    
+    --primary: 25 50% 60%;
+    --primary-foreground: 35 30% 96%;
+    
+    --secondary: 35 20% 85%;
+    --secondary-foreground: 35 25% 20%;
+    
+    --muted: 35 20% 88%;
+    --muted-foreground: 35 15% 50%;
+    
+    --accent: 35 60% 70%;
+    --accent-foreground: 35 25% 15%;
+    
+    --destructive: 0 60% 55%;
+    --destructive-foreground: 0 0% 98%;
+    
+    --border: 35 20% 80%;
+    --input: 35 20% 80%;
+    --ring: 25 50% 60%;
+    
+    --radius: 0px;
+    
+    /* Hourglass specific */
+    --sand-primary: 35 60% 70%;
+    --sand-secondary: 30 45% 55%;
+    --glass-border: 35 20% 40%;
+    --glass-bg: 35 20% 92%;
+    
+    /* Animations */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-pixel: all 0.1s steps(3);
+    
+    /* Pixel shadow */
+    --pixel-shadow: 4px 4px 0 hsl(var(--foreground) / 0.2);
+    --pixel-shadow-sm: 2px 2px 0 hsl(var(--foreground) / 0.2);
+    
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  /* Challenge Mode Theme */
+  .theme-challenge {
+    --background: 220 15% 12%;
+    --foreground: 220 10% 90%;
+    --card: 220 15% 15%;
+    --card-foreground: 220 10% 90%;
+    --popover: 220 15% 15%;
+    --popover-foreground: 220 10% 90%;
+    --primary: 200 30% 50%;
+    --primary-foreground: 220 15% 10%;
+    --secondary: 220 15% 20%;
+    --secondary-foreground: 220 10% 90%;
+    --muted: 220 15% 20%;
+    --muted-foreground: 220 10% 60%;
+    --accent: 45 40% 65%;
+    --accent-foreground: 220 15% 10%;
+    --border: 220 15% 25%;
+    --input: 220 15% 25%;
+    --ring: 200 30% 50%;
+    --sand-primary: 45 40% 65%;
+    --sand-secondary: 40 35% 45%;
+    --glass-border: 220 15% 40%;
+    --glass-bg: 220 15% 18%;
+  }
+
+  /* Competitive Mode Theme */
+  .theme-competitive {
+    --background: 180 20% 8%;
+    --foreground: 175 60% 85%;
+    --card: 180 20% 12%;
+    --card-foreground: 175 60% 85%;
+    --popover: 180 20% 12%;
+    --popover-foreground: 175 60% 85%;
+    --primary: 165 70% 50%;
+    --primary-foreground: 180 20% 8%;
+    --secondary: 180 20% 15%;
+    --secondary-foreground: 175 60% 85%;
+    --muted: 180 20% 18%;
+    --muted-foreground: 175 30% 55%;
+    --accent: 175 50% 55%;
+    --accent-foreground: 180 20% 8%;
+    --border: 180 20% 25%;
+    --input: 180 20% 25%;
+    --ring: 165 70% 50%;
+    --sand-primary: 175 50% 55%;
+    --sand-secondary: 180 40% 35%;
+    --glass-border: 175 40% 40%;
+    --glass-bg: 180 20% 15%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'VT323', monospace;
+  }
+  
+  /* Pixel-perfect rendering */
+  img, canvas {
+    image-rendering: pixelated;
+  }
+}
+
+@layer components {
+  /* Pixel Button Base */
+  .pixel-btn {
+    @apply relative px-6 py-3 font-bold uppercase tracking-wider;
+    @apply bg-primary text-primary-foreground;
+    @apply border-4 border-foreground/20;
+    @apply transition-all duration-100;
+    box-shadow: var(--pixel-shadow);
+  }
+  
+  .pixel-btn:hover {
+    @apply translate-x-[2px] translate-y-[2px];
+    box-shadow: 2px 2px 0 hsl(var(--foreground) / 0.2);
+  }
+  
+  .pixel-btn:active {
+    @apply translate-x-1 translate-y-1;
+    box-shadow: none;
+  }
+  
+  /* Pixel Card */
+  .pixel-card {
+    @apply bg-card border-4 border-border p-6;
+    box-shadow: var(--pixel-shadow);
+  }
+  
+  /* Scanline effect */
+  .scanlines::after {
+    content: '';
+    @apply absolute inset-0 pointer-events-none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      hsl(var(--foreground) / 0.03) 2px,
+      hsl(var(--foreground) / 0.03) 4px
+    );
+  }
+  
+  /* Dim overlay for Challenge mode */
+  .dim-overlay {
+    @apply fixed inset-0 bg-black pointer-events-none transition-opacity duration-1000;
+  }
+  
+  /* Glow effect for Competitive */
+  .pixel-glow {
+    text-shadow: 0 0 10px hsl(var(--primary)), 0 0 20px hsl(var(--primary) / 0.5);
+  }
+  
+  /* Sand particle */
+  .sand-particle {
+    @apply absolute rounded-none;
+    width: 4px;
+    height: 4px;
+    background: hsl(var(--sand-primary));
+  }
+}
+
+@layer utilities {
+  /* Pixel text sizes */
+  .text-pixel-xs {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  
+  .text-pixel-sm {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  
+  .text-pixel-base {
+    font-size: 20px;
+    line-height: 1.4;
+  }
+  
+  .text-pixel-lg {
+    font-size: 28px;
+    line-height: 1.3;
+  }
+  
+  .text-pixel-xl {
+    font-size: 36px;
+    line-height: 1.2;
+  }
+  
+  .text-pixel-2xl {
+    font-size: 48px;
+    line-height: 1.1;
+  }
+  
+  .text-pixel-3xl {
+    font-size: 64px;
+    line-height: 1;
+  }
+}
+
+/* Keyframe animations */
+@keyframes sand-fall {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100px);
+    opacity: 0.8;
+  }
+}
+
+@keyframes sand-pile {
+  0% {
+    transform: scaleY(0);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes subtle-pulse {
+  0%, 100% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes blink {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.animate-sand-fall {
+  animation: sand-fall 2s linear infinite;
+}
+
+.animate-subtle-pulse {
+  animation: subtle-pulse 3s ease-in-out infinite;
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+.animate-blink {
+  animation: blink 1s steps(1) infinite;
+}
